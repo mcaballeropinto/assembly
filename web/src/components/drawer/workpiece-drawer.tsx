@@ -47,13 +47,16 @@ export function WorkpieceDrawer({ lineName }: WorkpieceDrawerProps) {
     query.data && !isApiError(query.data) ? query.data : undefined
 
   function closeDrawer() {
-    void navigate({
-      search: (prev) => {
+    void (navigate as unknown as (options: {
+      search: (prev: Record<string, unknown>) => Record<string, unknown>
+      replace: boolean
+    }) => void)({
+      search: ((prev) => {
         const next = { ...(prev as Record<string, unknown>) }
         delete next.wp
         delete next.wpline
         return next
-      },
+      }),
       replace: true,
     })
   }

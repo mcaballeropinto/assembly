@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { ErrorBanner } from "../banners/error-banner"
+import type { DashboardErrorBannerItem } from "../banners/error-banner"
 import { FetchErrorBanner } from "../banners/fetch-error-banner"
 import type { ConnectionChipState } from "../chips/connection-chip"
 import type { UsageBucket, UsageState } from "../chips/usage-chip"
@@ -90,7 +91,7 @@ function usageChipProps(data: Awaited<ReturnType<typeof fetchUsage>> | undefined
   }
 }
 
-function collectBannerErrors(data: ApiStateResponse | undefined) {
+function collectBannerErrors(data: ApiStateResponse | undefined): DashboardErrorBannerItem[] {
   return (data?.lines ?? []).flatMap((line) => {
     const errors = Array.isArray(line.state?.banner_errors)
       ? line.state.banner_errors
@@ -112,7 +113,7 @@ function collectBannerErrors(data: ApiStateResponse | undefined) {
         severity:
           record.severity === "critical" || record.severity === "warning"
             ? record.severity
-            : "warning" as const,
+            : ("warning" as const),
         finished_at: typeof record.finished_at === "string" ? record.finished_at : undefined,
       }]
     })

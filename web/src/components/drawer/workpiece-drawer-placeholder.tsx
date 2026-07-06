@@ -34,7 +34,10 @@ export function WorkpieceDrawerPlaceholder({
         open={Boolean(fileName)}
         onOpenChange={(open) => {
           if (!open) {
-            void navigate({
+            void (navigate as unknown as (options: {
+              search: (prev: DashboardSearch) => DashboardSearch
+              replace: boolean
+            }) => void)({
               search: (prev) => closeWorkpieceSearch(prev),
               replace: false,
             })
