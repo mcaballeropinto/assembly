@@ -39,7 +39,7 @@ describe("deploy dependency installation", () => {
   it("uses the web workspace build script so Vite plugins resolve from installed dependencies", () => {
     const rootBuildScript = rootPackage.scripts["build:web"];
 
-    expect(rootBuildScript).toBe("bun --cwd web run build");
+    expect(rootBuildScript).toBe("cd web && bun run build");
     expect(rootBuildScript).not.toContain("bunx");
     expect(webPackage.scripts.build).toContain("vite build");
     expect(webPackage.devDependencies["@vitejs/plugin-react"]).toBeString();

@@ -97,7 +97,7 @@ Connection state is derived from request timing and failures:
 | Stale | Responses are delayed or older than expected |
 | Disconnected | Requests are failing or no response has arrived for an extended window |
 
-The legacy fallback client still exists for compatibility when the built SPA is missing. It is not the current dashboard architecture.
+There is no legacy fallback client. If the built SPA is missing, the dashboard returns an explicit server error so a broken release cannot masquerade as a working deployment.
 
 ---
 
@@ -123,6 +123,14 @@ Build the dashboard bundle from the repository root:
 ```bash
 bun run build:web
 ```
+
+Validate that the bundle references existing assets, contains the current dashboard markers, and contains no known placeholder UI:
+
+```bash
+bun run check:dashboard:release
+```
+
+`bun run release:dashboard` performs both steps. Pass `--public` to the checker to validate the default public deployment, or `--url URL` for another deployment.
 
 That runs the `web` workspace build and writes `web/dist/index.html` plus `web/dist/assets/`.
 
@@ -233,7 +241,7 @@ This means:
 | Symptom | Check |
 |---------|-------|
 | Dashboard shows an old UI | Rebuild with `bun run build:web`; stale `web/dist/` is usually the cause |
-| Source checkout serves the fallback shell | `web/dist/index.html` is missing; run `bun run build:web` |
+| Dashboard returns a missing-build error | `web/dist/index.html` is missing; run `bun run release:dashboard` |
 | Vite app cannot load data | Confirm `assembly dashboard --port 4111` is running and Vite is proxying `/api` to that port |
 | Port collision | Start the dashboard on a different port and align the Vite proxy if needed |
 | Static assets 404 | Rebuild `web/dist/` and confirm `web/dist/assets/` exists |

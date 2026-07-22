@@ -96,6 +96,17 @@ function buildDashboardBundle(cwd: string, label: string): void {
   if (buildR.status !== 0) {
     fatal(`dashboard web build failed in ${label}`, buildOut);
   }
+
+  log(`validating dashboard bundle in ${label}`);
+  const checkR = spawnSync("bun", ["run", "check:dashboard:release", "--", "--no-public"], {
+    cwd,
+    encoding: "utf-8",
+    maxBuffer: 1024 * 1024 * 20,
+  });
+  const checkOut = (checkR.stdout ?? "") + "\n" + (checkR.stderr ?? "");
+  if (checkR.status !== 0) {
+    fatal(`dashboard release validation failed in ${label}`, checkOut);
+  }
 }
 
 function emit(envelope: { summary: string; content?: string; data: Record<string, unknown> }): never {
