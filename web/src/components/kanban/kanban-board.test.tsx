@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { GlobalRegistrator } from "@happy-dom/global-registrator";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react-dom/test-utils";
 import { createRoot } from "react-dom/client";
 import type { KanbanState } from "../../lib/api";
@@ -15,10 +16,11 @@ function render(element: React.ReactElement) {
   const container = document.createElement("div");
   document.body.appendChild(container);
   const root = createRoot(container);
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   act(() => {
-    root.render(element);
+    root.render(<QueryClientProvider client={queryClient}>{element}</QueryClientProvider>);
   });
-  return { container, root };
+  return { container, root, queryClient };
 }
 
 const state: KanbanState = {
@@ -76,6 +78,10 @@ const state: KanbanState = {
 
 describe("KanbanBoard", () => {
   test("groups station lanes while preserving card order from props", () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (() => Promise.resolve(new Response(JSON.stringify({
+      cards: [], total: 0, offset: 0, limit: 20,
+    }), { headers: { "content-type": "application/json" } }))) as typeof fetch;
     const { container } = render(
       <KanbanBoard
         state={state}
@@ -92,5 +98,6 @@ describe("KanbanBoard", () => {
       container.textContent?.indexOf("B card") ?? -1
     );
     expect(container.querySelectorAll("section").length).toBeGreaterThanOrEqual(4);
+    globalThis.fetch = originalFetch;
   });
 });
