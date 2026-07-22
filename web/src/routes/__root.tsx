@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react"
 import { Shell } from "../components/shell/shell"
+import { Toaster } from "../components/ui/sonner"
 import { normalizeDashboardSearch } from "../lib/drawer-url"
 import { createRootRoute, Outlet, useRouterState } from "@tanstack/react-router"
 
@@ -38,6 +39,7 @@ function RootRoute() {
           <WorkpieceDrawer lineName={lineName} />
         </Suspense>
       ) : null}
+      <Toaster position="top-right" />
     </>
   )
 }

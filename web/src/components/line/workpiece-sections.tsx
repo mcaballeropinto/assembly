@@ -1,17 +1,16 @@
 import { useState, type ReactNode } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Archive, RotateCcw, Send, Undo2 } from "lucide-react"
 
 import { Badge } from "../ui/badge"
 import { Button } from "../ui/button"
 import { Card } from "../ui/card"
 import {
-  dismissErrors,
-  releaseAllHeld,
-  releaseHeldTask,
-  retryErroredWorkpiece,
-  undismissErrors,
-} from "../../lib/api"
+  useDismissErrors,
+  useReleaseAllHeld,
+  useReleaseHeld,
+  useRetryWorkpiece,
+  useUndismissErrors,
+} from "../../lib/mutations"
 import type { LineWorkpieceRecord } from "../../lib/line-detail"
 
 interface WorkpieceSectionsProps {
@@ -33,53 +32,15 @@ export function WorkpieceSections({
   reviews,
   onOpenWorkpiece,
 }: WorkpieceSectionsProps) {
-  const queryClient = useQueryClient()
   const [confirmReleaseAll, setConfirmReleaseAll] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
-
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["api", "state"] })
-    queryClient.invalidateQueries({ queryKey: ["line", lineName] })
-    queryClient.invalidateQueries({ queryKey: ["line", lineName, "kanban"] })
-    queryClient.invalidateQueries({ queryKey: ["workpiece"] })
-  }
-
-  const mutationOptions = {
-    onSuccess: () => {
-      setActionError(null)
-      invalidate()
-    },
-    onError: (error: Error) => setActionError(error.message),
-  }
-
-  const releaseOne = useMutation({
-    mutationFn: (fileName: string) => releaseHeldTask(lineName, fileName),
-    ...mutationOptions,
-  })
-  const releaseAll = useMutation({
-    mutationFn: () => releaseAllHeld(lineName),
-    ...mutationOptions,
-  })
-  const retryOne = useMutation({
-    mutationFn: (fileName: string) => retryErroredWorkpiece(lineName, fileName),
-    ...mutationOptions,
-  })
-  const dismissOne = useMutation({
-    mutationFn: (fileName: string) => dismissErrors(lineName, [fileName]),
-    ...mutationOptions,
-  })
-  const undismissOne = useMutation({
-    mutationFn: (fileName: string) => undismissErrors(lineName, [fileName]),
-    ...mutationOptions,
-  })
+  const releaseOne = useReleaseHeld()
+  const releaseAll = useReleaseAllHeld()
+  const retryOne = useRetryWorkpiece()
+  const dismissOne = useDismissErrors()
+  const undismissOne = useUndismissErrors()
 
   return (
     <div className="grid gap-6 xl:grid-cols-2">
-      {actionError ? (
-        <Card className="border-destructive/40 p-4 text-sm text-destructive xl:col-span-2">
-          {actionError}
-        </Card>
-      ) : null}
       <Section
         title={`Held (${held.length})`}
         action={
@@ -89,10 +50,13 @@ export function WorkpieceSections({
                 <Button
                   type="button"
                   size="sm"
-                  onClick={() => releaseAll.mutate()}
+                  onClick={() => releaseAll.mutate(
+                    { lineName },
+                    { onSuccess: () => setConfirmReleaseAll(false) },
+                  )}
                   disabled={releaseAll.isPending}
                 >
-                  Yes, release all
+                  Yes, release all {held.length}
                 </Button>
                 <Button
                   type="button"
@@ -125,7 +89,7 @@ export function WorkpieceSections({
               disabled={releaseOne.isPending}
               onClick={(event) => {
                 event.stopPropagation()
-                releaseOne.mutate(item.fileName)
+                releaseOne.mutate({ lineName, fileName: item.fileName })
               }}
             >
               <Send className="h-4 w-4" />
@@ -151,7 +115,7 @@ export function WorkpieceSections({
               disabled={retryOne.isPending}
               onClick={(event) => {
                 event.stopPropagation()
-                retryOne.mutate(item.fileName)
+                retryOne.mutate({ lineName, fileName: item.fileName })
               }}
             >
               <RotateCcw className="h-4 w-4" />
@@ -164,7 +128,7 @@ export function WorkpieceSections({
               disabled={dismissOne.isPending}
               onClick={(event) => {
                 event.stopPropagation()
-                dismissOne.mutate(item.fileName)
+                dismissOne.mutate({ lineName, fileNames: [item.fileName] })
               }}
             >
               <Archive className="h-4 w-4" />
@@ -181,7 +145,7 @@ export function WorkpieceSections({
               disabled={undismissOne.isPending}
               onClick={(event) => {
                 event.stopPropagation()
-                undismissOne.mutate(item.fileName)
+                undismissOne.mutate({ lineName, fileNames: [item.fileName] })
               }}
             >
               <Undo2 className="h-4 w-4" />

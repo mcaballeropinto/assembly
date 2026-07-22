@@ -1,5 +1,16 @@
 import { Alert, AlertDescription, AlertTitle } from "../ui/alert"
 import { Button } from "../ui/button"
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "../ui/alert-dialog"
 import { cn } from "../../lib/utils"
 
 export type DashboardErrorBannerItem = {
@@ -42,6 +53,7 @@ export function ErrorBanner({ errors, onDismiss, className }: ErrorBannerProps) 
   const extraCount = visibleErrors.length - 1
   const failedStation = formatFailedStation(firstError)
   const hasCritical = visibleErrors.some((error) => error.severity === "critical")
+  const fileNames = visibleErrors.map((error) => error.fileName)
 
   return (
     <Alert
@@ -66,18 +78,42 @@ export function ErrorBanner({ errors, onDismiss, className }: ErrorBannerProps) 
           </div>
         </AlertDescription>
       </div>
-      {onDismiss ? (
+      {onDismiss ? visibleErrors.length > 1 ? (
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="h-8 w-8 shrink-0"
+              aria-label={`Dismiss ${visibleErrors.length} error banners`}
+            >
+              <span className="text-base leading-none" aria-hidden="true">x</span>
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Dismiss {visibleErrors.length} active errors?</AlertDialogTitle>
+              <AlertDialogDescription>
+                These errors will be hidden from the active dashboard until restored.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction onClick={() => onDismiss(fileNames)}>Dismiss errors</AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      ) : (
         <Button
           type="button"
           variant="ghost"
           size="icon"
           className="h-8 w-8 shrink-0"
           aria-label="Dismiss error banner"
-          onClick={() => onDismiss(visibleErrors.map((error) => error.fileName))}
+          onClick={() => onDismiss(fileNames)}
         >
-          <span className="text-base leading-none" aria-hidden="true">
-            x
-          </span>
+          <span className="text-base leading-none" aria-hidden="true">x</span>
         </Button>
       ) : null}
     </Alert>

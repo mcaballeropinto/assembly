@@ -1,18 +1,18 @@
 import type { ReactNode } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 
 import { ErrorBanner } from "../banners/error-banner"
 import type { DashboardErrorBannerItem } from "../banners/error-banner"
 import { FetchErrorBanner } from "../banners/fetch-error-banner"
 import type { ConnectionChipState } from "../chips/connection-chip"
 import type { UsageBucket, UsageState } from "../chips/usage-chip"
-import { dismissErrors, fetchUsage, type ApiStateResponse } from "../../lib/api"
+import { fetchUsage, type ApiStateResponse } from "../../lib/api"
+import { useDismissErrors } from "../../lib/mutations"
 import { apiStateQueryOptions } from "../../lib/query"
 import { Header } from "./header"
 import { Sidebar } from "./sidebar"
 
 export function Shell({ children }: { children: ReactNode }) {
-  const queryClient = useQueryClient()
   const state = useQuery(apiStateQueryOptions())
   const usage = useQuery({
     queryKey: ["api", "usage"],
@@ -20,11 +20,7 @@ export function Shell({ children }: { children: ReactNode }) {
     refetchInterval: 30000,
     retry: false,
   })
-  const dismiss = useMutation({
-    mutationFn: ({ lineName, fileNames }: { lineName: string; fileNames: string[] }) =>
-      dismissErrors(lineName, fileNames),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["api", "state"] }),
-  })
+  const dismiss = useDismissErrors()
   const connection = connectionProps(state.data)
   const usageProps = usageChipProps(usage.data)
   const bannerErrors = collectBannerErrors(state.data)
@@ -45,10 +41,20 @@ export function Shell({ children }: { children: ReactNode }) {
             errors={bannerErrors}
             className="mb-4"
             onDismiss={(fileNames) => {
-              const lineName = bannerErrors.find((item) =>
-                fileNames.includes(item.fileName),
-              )?.lineName
-              if (lineName) dismiss.mutate({ lineName, fileNames })
+              const groups = new Map<string, string[]>()
+              for (const item of bannerErrors) {
+                if (!item.lineName || !fileNames.includes(item.fileName)) continue
+                groups.set(item.lineName, [...(groups.get(item.lineName) ?? []), item.fileName])
+              }
+              void (async () => {
+                for (const [lineName, groupedFileNames] of groups) {
+                  try {
+                    await dismiss.mutateAsync({ lineName, fileNames: groupedFileNames })
+                  } catch {
+                    // The shared mutation hook restores the cache and surfaces the error.
+                  }
+                }
+              })()
             }}
           />
           {children}

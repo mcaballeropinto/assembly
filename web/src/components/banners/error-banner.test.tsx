@@ -60,14 +60,10 @@ describe("ErrorBanner", () => {
     expect(markup).toContain("+2 more")
   })
 
-  test("dismisses all visible file names", () => {
+  test("dismisses a single visible error directly", () => {
     let dismissed: string[] = []
     const element = ErrorBanner({
-      errors: [
-        warning,
-        { fileName: "hidden.json", severity: "suppressed" },
-        { fileName: "visible.json", message: "Visible", severity: "critical" },
-      ],
+      errors: [warning, { fileName: "hidden.json", severity: "suppressed" }],
       onDismiss: (fileNames) => {
         dismissed = fileNames
       },
@@ -76,7 +72,18 @@ describe("ErrorBanner", () => {
     const button = (element as React.ReactElement).props.children[1]
     button.props.onClick()
 
-    expect(dismissed).toEqual(["FANOUT-1.json", "visible.json"])
+    expect(dismissed).toEqual(["FANOUT-1.json"])
+  })
+
+  test("requires an exact-count confirmation for multiple errors", () => {
+    const markup = renderToStaticMarkup(
+      <ErrorBanner
+        errors={[warning, { fileName: "visible.json", severity: "critical" }]}
+        onDismiss={() => {}}
+      />
+    )
+
+    expect(markup).toContain("Dismiss 2 error banners")
   })
 
   test("applies critical left-bar accent", () => {

@@ -25,7 +25,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../ui/alert-dialog";
-import { useReleaseAllHeld } from "./use-kanban-query";
+import { useReleaseAllHeld } from "../../lib/mutations";
 import { cn } from "../../lib/utils";
 
 interface KanbanColumnHeaderProps {
@@ -61,10 +61,10 @@ const freshnessColors: Record<string, string> = {
 
 export function KanbanColumnHeader({ column, lineName }: KanbanColumnHeaderProps) {
   const [showReleaseDialog, setShowReleaseDialog] = useState(false);
-  const releaseAllMutation = useReleaseAllHeld(lineName);
+  const releaseAllMutation = useReleaseAllHeld();
 
   const handleReleaseAll = () => {
-    releaseAllMutation.mutate(undefined, {
+    releaseAllMutation.mutate({ lineName }, {
       onSuccess: () => {
         setShowReleaseDialog(false);
       },

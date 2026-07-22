@@ -1,6 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createRoute, useNavigate } from "@tanstack/react-router";
-import { getLineKanban, releaseHeldTasks } from "../lib/api";
+import { getLineKanban } from "../lib/api";
+import { useReleaseAllHeld } from "../lib/mutations";
+import { lineKanbanQueryKey } from "../lib/query";
 import { KanbanBoard, KanbanBoardSkeleton } from "../components/kanban/kanban-board";
 import { Route as lineRoute } from "./line.$name";
 
@@ -17,8 +19,7 @@ function LineKanbanRoute() {
   const { name } = Route.useParams();
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/line/$name/kanban" });
-  const queryClient = useQueryClient();
-  const queryKey = ["line", name, "kanban"] as const;
+  const queryKey = lineKanbanQueryKey(name);
 
   const kanban = useQuery({
     queryKey,
@@ -26,12 +27,7 @@ function LineKanbanRoute() {
     refetchInterval: 3000,
   });
 
-  const releaseAll = useMutation({
-    mutationFn: () => releaseHeldTasks(name, { all: true }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey });
-    },
-  });
+  const releaseAll = useReleaseAllHeld();
 
   return (
     <div className="max-w-screen-2xl mx-auto px-6 lg:px-8 pt-6 pb-12">
@@ -93,7 +89,7 @@ function LineKanbanRoute() {
               replace: true,
             });
           }}
-          onReleaseAllHeld={() => releaseAll.mutate()}
+          onReleaseAllHeld={() => releaseAll.mutate({ lineName: name })}
           isReleasingHeld={releaseAll.isPending}
         />
       )}

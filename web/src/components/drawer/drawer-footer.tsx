@@ -1,13 +1,12 @@
 import { useEffect, useState } from "react"
-import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Archive, RotateCcw, Send } from "lucide-react"
 
 import { Button } from "../ui/button"
 import {
-  dismissErrors,
-  releaseHeldTask,
-  retryErroredWorkpiece,
-} from "../../lib/api"
+  useDismissErrors,
+  useReleaseHeld,
+  useRetryWorkpiece,
+} from "../../lib/mutations"
 import type { ApiWorkpieceResponse } from "../../../../src/dashboard-api"
 import type { Workpiece } from "../../../../src/types"
 import { getWorkpieceOutcome } from "./drawer-utils"
@@ -27,9 +26,7 @@ export function DrawerFooter({
   fileName,
   onClose,
 }: DrawerFooterProps) {
-  const queryClient = useQueryClient()
   const [confirmDismiss, setConfirmDismiss] = useState(false)
-  const [actionError, setActionError] = useState<string | null>(null)
   const outcome = getWorkpieceOutcome(workpiece)
   const source = workpiece._source ?? ""
   const hasFailedStation = Object.values(workpiece.stations ?? {}).some(
@@ -42,40 +39,9 @@ export function DrawerFooter({
     return () => window.clearTimeout(timeout)
   }, [confirmDismiss])
 
-  const invalidate = () => {
-    queryClient.invalidateQueries({ queryKey: ["api", "state"] })
-    queryClient.invalidateQueries({ queryKey: ["line", lineName] })
-    queryClient.invalidateQueries({ queryKey: ["line", lineName, "kanban"] })
-    queryClient.invalidateQueries({ queryKey: ["workpiece", lineName, fileName] })
-  }
-
-  const retry = useMutation({
-    mutationFn: () => retryErroredWorkpiece(lineName, fileName),
-    onSuccess: () => {
-      setActionError(null)
-      invalidate()
-      onClose?.()
-    },
-    onError: (error: Error) => setActionError(error.message),
-  })
-  const dismiss = useMutation({
-    mutationFn: () => dismissErrors(lineName, [fileName]),
-    onSuccess: () => {
-      setActionError(null)
-      invalidate()
-      onClose?.()
-    },
-    onError: (error: Error) => setActionError(error.message),
-  })
-  const release = useMutation({
-    mutationFn: () => releaseHeldTask(lineName, fileName),
-    onSuccess: () => {
-      setActionError(null)
-      invalidate()
-      onClose?.()
-    },
-    onError: (error: Error) => setActionError(error.message),
-  })
+  const retry = useRetryWorkpiece()
+  const dismiss = useDismissErrors()
+  const release = useReleaseHeld()
 
   const canRetry = outcome.state === "failed"
   const canDismiss = canRetry || (source === "review" && hasFailedStation)
@@ -83,9 +49,6 @@ export function DrawerFooter({
 
   return (
     <div className="border-t p-4">
-      {actionError ? (
-        <p className="mb-3 text-sm text-destructive">{actionError}</p>
-      ) : null}
       <div className="flex items-center justify-end gap-2" aria-label={`Actions for ${fileName}`}>
         {!canRetry && !canDismiss && !canRelease ? (
           <div className="text-xs text-muted-foreground">
@@ -98,7 +61,7 @@ export function DrawerFooter({
             variant="outline"
             size="sm"
             disabled={retry.isPending}
-            onClick={() => retry.mutate()}
+            onClick={() => retry.mutate({ lineName, fileName }, { onSuccess: () => onClose?.() })}
           >
             <RotateCcw className="h-4 w-4" />
             {retry.isPending ? "Retrying..." : "Retry"}
@@ -115,7 +78,10 @@ export function DrawerFooter({
                 setConfirmDismiss(true)
                 return
               }
-              dismiss.mutate()
+              dismiss.mutate(
+                { lineName, fileNames: [fileName] },
+                { onSuccess: () => onClose?.() },
+              )
             }}
           >
             <Archive className="h-4 w-4" />
@@ -132,7 +98,14 @@ export function DrawerFooter({
             variant="outline"
             size="sm"
             disabled={release.isPending}
-            onClick={() => release.mutate()}
+            onClick={() => release.mutate(
+              { lineName, fileName },
+              {
+                onSuccess: (data) => {
+                  if (data.errors.length === 0 && data.released.includes(fileName)) onClose?.()
+                },
+              },
+            )}
           >
             <Send className="h-4 w-4" />
             {release.isPending ? "Releasing..." : "Release"}
