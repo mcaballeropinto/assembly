@@ -65,11 +65,10 @@ Run Options:
 
 Environment:
   API keys loaded from (first match wins; shell env always wins):
-  1. ~/.secrets.env (system-level shared secrets)
-  2. ~/.assembly/.env
-  3. .env (current directory)
-  4. .assembly/.env (current directory)
-  5. Shell environment
+  1. ~/.assembly/.env
+  2. .env (current directory)
+  3. .assembly/.env (current directory)
+  4. Shell environment
 
 Examples:
   assembly daemon start

@@ -133,14 +133,12 @@ export function getRunsDir(): string {
  * Load environment variables from .env files.
  * First-file-wins for each key; shell env always wins over every file.
  * Load order:
- * 1. ~/.secrets.env     — system-level secrets (shared across tools)
- * 2. ~/.assembly/.env   — assembly-global config
- * 3. .env (cwd)
- * 4. .assembly/.env (cwd)
+ * 1. ~/.assembly/.env   — assembly-global config
+ * 2. .env (cwd)
+ * 3. .assembly/.env (cwd)
  */
 export function loadEnvFiles(): void {
   const envFiles = [
-    resolve(homedir(), ".secrets.env"),
     GLOBAL_ENV,
     resolve(".env"),
     resolve(".assembly", ".env"),

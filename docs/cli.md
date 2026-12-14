@@ -188,11 +188,10 @@ Creates `~/.assembly/{lines,stations,runs}` and a `.env` template. Idempotent.
 
 API keys are loaded by [`paths.ts`](../src/paths.ts) → `loadEnvFiles()`. Earlier sources lose to later ones except for shell env, which always wins:
 
-1. `~/.secrets.env`
-2. `~/.assembly/.env`
-3. `.env` (current directory)
-4. `.assembly/.env` (current directory)
-5. Shell environment (highest precedence)
+1. `~/.assembly/.env`
+2. `.env` (current directory)
+3. `.assembly/.env` (current directory)
+4. Shell environment (highest precedence)
 
 | Variable | Purpose |
 |----------|---------|
